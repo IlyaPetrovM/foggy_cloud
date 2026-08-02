@@ -1,0 +1,28 @@
+{
+  "productName": "Foggy Cloud",
+  "version": "0.1.0",
+  "identifier": "com.foggy-cloud.app",
+  "build": {
+    "before-build-command": "npm run build",
+    "before-dev-command": "npm run dev",
+    "dev-url": "http://localhost:5173",
+    "frontend-dist": "./dist"
+  },
+  "app": {
+    "windows": [
+      {
+        "title": "Foggy Cloud",
+        "width": 1200,
+        "height": 800,
+        "resizable": true,
+        "fullscreen": false
+      }
+    ],
+    "security": {
+      "csp": null
+    }
+  },
+  "bundle": {
+    "active": false
+  }
+}
