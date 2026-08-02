@@ -3,10 +3,10 @@
   "version": "0.1.0",
   "identifier": "com.foggy-cloud.app",
   "build": {
-    "before-build-command": "npm run build",
-    "before-dev-command": "npm run dev",
-    "dev-url": "http://localhost:5173",
-    "frontend-dist": "./dist"
+    "beforeBuildCommand": "npm run build",
+    "beforeDevCommand": "npm run dev",
+    "devUrl": "http://localhost:5173",
+    "frontendDist": "./dist"
   },
   "app": {
     "windows": [

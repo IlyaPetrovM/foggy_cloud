@@ -13,21 +13,35 @@
 ## Сборка
 
 ### 1. Установить зависимости
+
 ```bash
 npm install
+
+# Один раз установить tauri-cli (глобально)
+cargo install tauri-cli --locked
 ```
 
 ### 2. Запустить в режиме разработки
+
 ```bash
-npm run tauri dev
+cargo tauri dev
 ```
-Откроет приложение Tauri и dev-сервер Vite на http://localhost:5173.
+
+Это автоматически:
+- Запустит Vite dev-сервер на http://localhost:5173
+- Откроет приложение Tauri с горячей перезагрузкой
 
 ### 3. Собрать для продакшена
+
 ```bash
-npm run tauri build
+cargo tauri build
 ```
-Инсталлер будет в `src-tauri/target/release/bundle/`.
+
+Инсталлер будет в `target/release/bundle/`
+
+**Оптимизация размера (release сборка):**
+- Debug: ~230 МБ (с символами)
+- Release: ~40-60 МБ (stripped, LTO)
 
 ## Структура проекта
 
