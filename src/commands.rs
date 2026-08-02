@@ -66,6 +66,7 @@ pub struct QrCodeResponse {
 
 #[tauri::command]
 pub fn noop() -> CommandResponse<NoData> {
+  info!("noop() called");
   CommandResponse {
     status: "ok".to_string(),
     data: Some(NoData {}),
@@ -78,7 +79,7 @@ pub fn create_group(
   req: CreateGroupRequest,
   state: tauri::State<'_, AppState>,
 ) -> CommandResponse<GroupInfo> {
-  info!("Creating group: {}", req.group_name);
+  info!("create_group() called | group_name: '{}', display_name: '{}'", req.group_name, req.display_name);
 
   let identity = Identity::new(req.display_name.clone());
   let group_signing_key = generate_signing_key();
