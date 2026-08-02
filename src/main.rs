@@ -11,7 +11,7 @@ fn main() {
   }
 
   log::info!("═════════════════════════════════════════════════════");
-  log::info!("Foggy Cloud v0.1.2 [{}:{}] START", file!(), line!());
+  log::info!("Foggy Cloud v0.1.3 [{}:{}] START", file!(), line!());
   log::info!("═════════════════════════════════════════════════════");
   log::info!("Available commands: create_group, join_group, generate_qr, get_group_info, get_albums, noop");
 
