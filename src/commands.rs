@@ -66,7 +66,7 @@ pub struct QrCodeResponse {
 
 #[tauri::command]
 pub fn noop() -> CommandResponse<NoData> {
-  info!("[noop:{}] Test command invoked", line!());
+  info!("[{}:{}] Test command invoked", file!(), line!());
   CommandResponse {
     status: "ok".to_string(),
     data: Some(NoData {}),
@@ -79,17 +79,17 @@ pub fn create_group(
   req: CreateGroupRequest,
   state: tauri::State<'_, AppState>,
 ) -> CommandResponse<GroupInfo> {
-  info!("[create_group:{}] ▶ STARTED | group_name='{}' | display_name='{}'",
-    line!(), req.group_name, req.display_name);
+  info!("[{}:{}] ▶ STARTED | group_name='{}' | display_name='{}'",
+    file!(), line!(), req.group_name, req.display_name);
 
   let identity = Identity::new(req.display_name.clone());
   let peer_id_str = identity.peer_id.to_string();
-  info!("[create_group:{}] Generated new identity | peer_id={}", line!(), peer_id_str);
+  info!("[{}:{}] Generated new identity | peer_id={}", file!(), line!(), peer_id_str);
 
   let group_signing_key = generate_signing_key();
   let group = Group::create(&identity, req.group_name.clone(), group_signing_key);
   let group_id = group.id.clone();
-  info!("[create_group:{}] Generated signing key and group | group_id={}", line!(), group_id);
+  info!("[{}:{}] Generated signing key and group | group_id={}", file!(), line!(), group_id);
 
   let response = GroupInfo {
     group_id: group.id.clone(),
@@ -103,8 +103,8 @@ pub fn create_group(
   *state.identity.lock().unwrap() = Some(identity);
   *state.group.lock().unwrap() = Some(group);
 
-  info!("[create_group:{}] ✓ COMPLETE | group='{}' | peer={} | pubkey_len={}",
-    line!(), req.group_name, peer_id_str, response.pubkey.len());
+  info!("[{}:{}] ✓ COMPLETE | group='{}' | peer={} | pubkey_len={}",
+    file!(), line!(), req.group_name, peer_id_str, response.pubkey.len());
 
   CommandResponse::ok(response)
 }
@@ -114,23 +114,23 @@ pub fn join_group(
   req: JoinGroupRequest,
   state: tauri::State<'_, AppState>,
 ) -> CommandResponse<GroupInfo> {
-  info!("[join_group:{}] ▶ STARTED | display_name='{}' | qr_len={}",
-    line!(), req.display_name, req.qr_json.len());
+  info!("[{}:{}] ▶ STARTED | display_name='{}' | qr_len={}",
+    file!(), line!(), req.display_name, req.qr_json.len());
 
   let payload: QrPayload = match serde_json::from_str(&req.qr_json) {
     Ok(p) => p,
     Err(e) => {
-      error!("[join_group:{}] ✗ QR parse failed: {}", line!(), e);
+      error!("[{}:{}] ✗ QR parse failed: {}", file!(), line!(), e);
       return error_response::<GroupInfo>(format!("Invalid QR JSON: {}", e));
     }
   };
 
-  info!("[join_group:{}] QR parsed | group_id={}", line!(), payload.group_id);
+  info!("[{}:{}] QR parsed | group_id={}", file!(), line!(), payload.group_id);
 
   let identity = Identity::new(req.display_name);
   let peer_id = identity.peer_id;
 
-  info!("[join_group:{}] New identity created | peer_id={}", line!(), peer_id);
+  info!("[{}:{}] New identity created | peer_id={}", file!(), line!(), peer_id);
 
   // Stub: In Stage 3, we'd validate the signature here
   let mut group = Group::create(&identity, payload.group_id.clone(), generate_signing_key());
@@ -150,8 +150,8 @@ pub fn join_group(
   *state.identity.lock().unwrap() = Some(identity);
   *state.group.lock().unwrap() = Some(group);
 
-  info!("[join_group:{}] ✓ COMPLETE | peer={} | group={}",
-    line!(), peer_id, response.group_id);
+  info!("[{}:{}] ✓ COMPLETE | peer={} | group={}",
+    file!(), line!(), peer_id, response.group_id);
 
   CommandResponse::ok(response)
 }
@@ -160,7 +160,7 @@ pub fn join_group(
 pub fn generate_qr(
   state: tauri::State<'_, AppState>,
 ) -> CommandResponse<QrCodeResponse> {
-  info!("[generate_qr:{}] ▶ STARTED", line!());
+  info!("[{}:{}] ▶ STARTED", file!(), line!());
 
   let identity_lock = state.identity.lock().unwrap();
   let group_lock = state.group.lock().unwrap();
@@ -168,7 +168,7 @@ pub fn generate_qr(
   let identity = match identity_lock.as_ref() {
     Some(i) => i,
     None => {
-      warn!("[generate_qr:{}] ✗ No identity in state", line!());
+      warn!("[{}:{}] ✗ No identity in state", file!(), line!());
       return error_response::<QrCodeResponse>("No identity created yet".to_string());
     }
   };
@@ -176,17 +176,17 @@ pub fn generate_qr(
   let group = match group_lock.as_ref() {
     Some(g) => g,
     None => {
-      warn!("[generate_qr:{}] ✗ No group in state", line!());
+      warn!("[{}:{}] ✗ No group in state", file!(), line!());
       return error_response::<QrCodeResponse>("No group created yet".to_string());
     }
   };
 
-  info!("[generate_qr:{}] Generating invite token (TTL=86400s)", line!());
+  info!("[{}:{}] Generating invite token (TTL=86400s)", file!(), line!());
 
   let invite_token = match group.generate_invite_token(86400) {
     Ok(t) => t,
     Err(e) => {
-      error!("[generate_qr:{}] ✗ Token generation failed: {}", line!(), e);
+      error!("[{}:{}] ✗ Token generation failed: {}", file!(), line!(), e);
       return error_response::<QrCodeResponse>(e);
     }
   };
@@ -197,27 +197,27 @@ pub fn generate_qr(
     identity.pubkey_base64(),
   );
 
-  info!("[generate_qr:{}] Serializing payload to JSON", line!());
+  info!("[{}:{}] Serializing payload to JSON", file!(), line!());
 
   let payload_json = match payload.to_json_string() {
     Ok(j) => j,
     Err(e) => {
-      error!("[generate_qr:{}] ✗ JSON serialization failed: {}", line!(), e);
+      error!("[{}:{}] ✗ JSON serialization failed: {}", file!(), line!(), e);
       return error_response::<QrCodeResponse>(format!("Failed to serialize QR payload: {}", e));
     }
   };
 
-  info!("[generate_qr:{}] Encoding JSON to QR PNG | json_len={}", line!(), payload_json.len());
+  info!("[{}:{}] Encoding JSON to QR PNG | json_len={}", file!(), line!(), payload_json.len());
 
   let png_bytes = match generate_qr_image(&payload_json) {
     Ok(b) => b,
     Err(e) => {
-      error!("[generate_qr:{}] ✗ QR image generation failed: {}", line!(), e);
+      error!("[{}:{}] ✗ QR image generation failed: {}", file!(), line!(), e);
       return error_response::<QrCodeResponse>(e);
     }
   };
 
-  info!("[generate_qr:{}] PNG generated | size={}B", line!(), png_bytes.len());
+  info!("[{}:{}] PNG generated | size={}B", file!(), line!(), png_bytes.len());
 
   let image_base64 = {
     use base64::Engine;
@@ -225,7 +225,7 @@ pub fn generate_qr(
     engine.encode(&png_bytes)
   };
 
-  info!("[generate_qr:{}] ✓ COMPLETE | base64_len={}", line!(), image_base64.len());
+  info!("[{}:{}] ✓ COMPLETE | base64_len={}", file!(), line!(), image_base64.len());
 
   CommandResponse::ok(QrCodeResponse {
     image_png_base64: image_base64,
@@ -234,7 +234,7 @@ pub fn generate_qr(
 
 #[tauri::command]
 pub fn get_group_info(state: tauri::State<'_, AppState>) -> CommandResponse<GroupInfo> {
-  info!("[get_group_info:{}] ▶ STARTED", line!());
+  info!("[{}:{}] ▶ STARTED", file!(), line!());
 
   let identity_lock = state.identity.lock().unwrap();
   let group_lock = state.group.lock().unwrap();
@@ -242,7 +242,7 @@ pub fn get_group_info(state: tauri::State<'_, AppState>) -> CommandResponse<Grou
   let identity = match identity_lock.as_ref() {
     Some(i) => i,
     None => {
-      warn!("[get_group_info:{}] ✗ No identity in state", line!());
+      warn!("[{}:{}] ✗ No identity in state", file!(), line!());
       return error_response::<GroupInfo>("No identity created yet".to_string());
     }
   };
@@ -250,13 +250,13 @@ pub fn get_group_info(state: tauri::State<'_, AppState>) -> CommandResponse<Grou
   let group = match group_lock.as_ref() {
     Some(g) => g,
     None => {
-      warn!("[get_group_info:{}] ✗ No group in state", line!());
+      warn!("[{}:{}] ✗ No group in state", file!(), line!());
       return error_response::<GroupInfo>("No group created yet".to_string());
     }
   };
 
-  info!("[get_group_info:{}] ✓ COMPLETE | group_id={} | peer={} | created_at={}",
-    line!(), group.id, identity.peer_id, group.created_at);
+  info!("[{}:{}] ✓ COMPLETE | group_id={} | peer={} | created_at={}",
+    file!(), line!(), group.id, identity.peer_id, group.created_at);
 
   CommandResponse::ok(GroupInfo {
     group_id: group.id.clone(),
@@ -270,7 +270,7 @@ pub fn get_group_info(state: tauri::State<'_, AppState>) -> CommandResponse<Grou
 
 #[tauri::command]
 pub fn get_albums() -> CommandResponse<Vec<String>> {
-  info!("[get_albums:{}] ▶ STARTED", line!());
-  info!("[get_albums:{}] ✓ COMPLETE | albums_count=0 (stub)", line!());
+  info!("[{}:{}] ▶ STARTED", file!(), line!());
+  info!("[{}:{}] ✓ COMPLETE | albums_count=0 (stub)", file!(), line!());
   CommandResponse::ok(vec![])
 }

@@ -17,29 +17,24 @@ interface GroupInfo {
   created_at: number
 }
 
-interface QrCodeResponse {
-  image_png_base64: string
-}
 
 function App() {
   const [albums, setAlbums] = useState<Album[]>([])
-  const [currentScreen, setCurrentScreen] = useState<'gallery' | 'onboarding' | 'debug'>('onboarding')
+  const [currentScreen, setCurrentScreen] = useState<'gallery' | 'onboarding'>('onboarding')
   const [groupInfo, setGroupInfo] = useState<GroupInfo | null>(null)
-  const [qrCode, setQrCode] = useState<string | null>(null)
   const [loading, setLoading] = useState(false)
-  const [logs, setLogs] = useState<string[]>([])
+  const [joinGroupId, setJoinGroupId] = useState('')
+  const [showConfirmCreateGroup, setShowConfirmCreateGroup] = useState(false)
 
-  const log = (msg: string, context?: string) => {
-    const timestamp = new Date().toLocaleTimeString()
-    const logMsg = `[${timestamp}] ${context ? `[${context}]` : ''} ${msg}`
-    console.log(logMsg)
-    setLogs((prev) => [...prev, logMsg])
-  }
+  const handleCreateGroup = async (confirm: boolean = false) => {
+    if (groupInfo && !confirm) {
+      setShowConfirmCreateGroup(true)
+      return
+    }
 
-  const handleCreateGroup = async () => {
     try {
       setLoading(true)
-      log('▶ Creating new group...', 'create_group')
+      setShowConfirmCreateGroup(false)
 
       const result = await invoke<GroupInfo>('create_group', {
         req: {
@@ -48,24 +43,28 @@ function App() {
         },
       })
 
-      log(`✓ COMPLETE | group='${result.group_name}' | peer_id='${result.peer_id.substring(0, 8)}...' | pubkey_len=${result.pubkey.length}`, 'create_group')
       setGroupInfo(result)
       setCurrentScreen('gallery')
     } catch (err) {
-      log(`✗ FAILED | error: ${err}`, 'create_group')
+      console.error('Failed to create group:', err)
+      alert(`Failed to create group: ${err}`)
     } finally {
       setLoading(false)
     }
   }
 
   const handleJoinGroup = async () => {
+    if (!joinGroupId.trim()) {
+      alert('Please enter a group ID')
+      return
+    }
+
     try {
       setLoading(true)
-      log('▶ Joining group via QR...', 'join_group')
 
       const qrJson = JSON.stringify({
         v: 1,
-        group_id: 'test-group-123',
+        group_id: joinGroupId,
         group_pubkey: 'ed25519:test',
         invite_token: 'test-token',
         bootstrap: ['127.0.0.1:9999'],
@@ -79,53 +78,17 @@ function App() {
         },
       })
 
-      log(`✓ COMPLETE | group_id='${result.group_id.substring(0, 8)}...' | peer='${result.peer_id.substring(0, 8)}...'`, 'join_group')
       setGroupInfo(result)
+      setJoinGroupId('')
       setCurrentScreen('gallery')
     } catch (err) {
-      log(`✗ FAILED | error: ${err}`, 'join_group')
+      console.error('Failed to join group:', err)
+      alert(`Failed to join group: ${err}`)
     } finally {
       setLoading(false)
     }
   }
 
-  const handleGenerateQr = async () => {
-    try {
-      setLoading(true)
-      log('▶ Generating QR code...', 'generate_qr')
-
-      const result = await invoke<QrCodeResponse>('generate_qr')
-
-      log(`✓ COMPLETE | size=${result.image_png_base64.length}B | base64_len=${result.image_png_base64.length}`, 'generate_qr')
-      setQrCode(`data:image/png;base64,${result.image_png_base64}`)
-    } catch (err) {
-      log(`✗ FAILED | error: ${err}`, 'generate_qr')
-    } finally {
-      setLoading(false)
-    }
-  }
-
-  const handleGetGroupInfo = async () => {
-    try {
-      setLoading(true)
-      log('▶ Fetching group info...', 'get_group_info')
-
-      const result = await invoke<GroupInfo>('get_group_info')
-
-      log(`✓ COMPLETE | group_id='${result.group_id.substring(0, 8)}...' | created=${new Date(result.created_at * 1000).toLocaleString()}`, 'get_group_info')
-      setGroupInfo(result)
-    } catch (err) {
-      log(`✗ FAILED | error: ${err}`, 'get_group_info')
-    } finally {
-      setLoading(false)
-    }
-  }
-
-  const clearLogs = () => {
-    setLogs([])
-    const timestamp = new Date().toLocaleTimeString()
-    setLogs([`[${timestamp}] [DEBUG] Logs cleared`])
-  }
 
   return (
     <div className="app">
@@ -134,7 +97,6 @@ function App() {
         <nav className="app-nav">
           <button onClick={() => setCurrentScreen('gallery')}>Gallery</button>
           <button onClick={() => setCurrentScreen('onboarding')}>Onboarding</button>
-          <button onClick={() => setCurrentScreen('debug')}>Debug</button>
         </nav>
       </header>
 
@@ -145,18 +107,21 @@ function App() {
             {groupInfo && (
               <div className="group-info">
                 <p>
-                  <strong>Group:</strong> {groupInfo.group_name}
+                  <strong>Group ID:</strong> <code>{groupInfo.group_id}</code>
                 </p>
                 <p>
-                  <strong>Peer ID:</strong> {groupInfo.peer_id}
+                  <strong>Peer ID:</strong> <code>{groupInfo.peer_id}</code>
                 </p>
                 <p>
                   <strong>User:</strong> {groupInfo.display_name}
                 </p>
               </div>
             )}
+            {!groupInfo && (
+              <p className="empty-state">Not connected to any group. Go to Onboarding to create or join.</p>
+            )}
             {albums.length === 0 ? (
-              <p className="empty-state">No albums yet. Create or join a group to get started.</p>
+              <p className="empty-state">No albums yet.</p>
             ) : (
               <div className="album-grid">
                 {albums.map((album) => (
@@ -172,73 +137,76 @@ function App() {
 
         {currentScreen === 'onboarding' && (
           <div className="onboarding">
-            <h2>Get Started</h2>
-            <div className="onboarding-options">
-              <button
-                className="btn-primary"
-                onClick={handleCreateGroup}
-                disabled={loading}
-              >
-                {loading ? 'Creating...' : 'Create Group'}
-              </button>
-              <button
-                className="btn-secondary"
-                onClick={handleJoinGroup}
-                disabled={loading}
-              >
-                {loading ? 'Joining...' : 'Join Group (QR)'}
-              </button>
-            </div>
-          </div>
-        )}
-
-        {currentScreen === 'debug' && (
-          <div className="debug-panel">
-            <h2>Debug Console</h2>
-            <div className="debug-controls">
-              <button onClick={handleCreateGroup} disabled={loading}>
-                Create Group
-              </button>
-              <button onClick={handleJoinGroup} disabled={loading}>
-                Join Group
-              </button>
-              <button onClick={handleGenerateQr} disabled={loading}>
-                Generate QR
-              </button>
-              <button onClick={handleGetGroupInfo} disabled={loading}>
-                Get Group Info
-              </button>
-              <button onClick={clearLogs} className="btn-danger">
-                Clear Logs
-              </button>
-            </div>
-
-            {qrCode && (
-              <div className="qr-display">
-                <h3>Generated QR Code</h3>
-                <img src={qrCode} alt="QR Code" style={{ maxWidth: '300px' }} />
+            {groupInfo ? (
+              <div>
+                <h2>Connected to Group</h2>
+                <div className="group-info">
+                  <p>
+                    <strong>Group ID:</strong> <code>{groupInfo.group_id}</code>
+                  </p>
+                  <p>
+                    <strong>Peer ID:</strong> <code>{groupInfo.peer_id}</code>
+                  </p>
+                  <p>
+                    <strong>User:</strong> {groupInfo.display_name}
+                  </p>
+                </div>
+                <p className="info-message">You are already connected to a group. You cannot create or join another group.</p>
               </div>
-            )}
-
-            {groupInfo && (
-              <div className="group-details">
-                <h3>Group Info</h3>
-                <pre>{JSON.stringify(groupInfo, null, 2)}</pre>
-              </div>
-            )}
-
-            <div className="logs-panel">
-              <h3>Logs ({logs.length})</h3>
-              <div className="logs-container">
-                {logs.map((log, idx) => (
-                  <div key={idx} className="log-entry">
-                    {log}
+            ) : (
+              <div>
+                <h2>Get Started</h2>
+                <div className="onboarding-options">
+                  <button
+                    className="btn-primary"
+                    onClick={() => handleCreateGroup()}
+                    disabled={loading}
+                  >
+                    {loading ? 'Creating...' : 'Create New Group'}
+                  </button>
+                  <div className="separator">OR</div>
+                  <div className="join-group-section">
+                    <label htmlFor="join-group-id">Join Group by ID:</label>
+                    <input
+                      id="join-group-id"
+                      type="text"
+                      value={joinGroupId}
+                      onChange={(e) => setJoinGroupId(e.target.value)}
+                      placeholder="Enter group ID"
+                      disabled={loading}
+                    />
+                    <button
+                      className="btn-secondary"
+                      onClick={handleJoinGroup}
+                      disabled={loading || !joinGroupId.trim()}
+                    >
+                      {loading ? 'Joining...' : 'Join Group'}
+                    </button>
                   </div>
-                ))}
+                </div>
               </div>
-            </div>
+            )}
+
+            {showConfirmCreateGroup && (
+              <div className="modal-overlay">
+                <div className="modal">
+                  <h3>Already in a Group</h3>
+                  <p>You are already connected to a group. Creating a new group will disconnect you from the current one.</p>
+                  <p>Are you sure you want to create a new group?</p>
+                  <div className="modal-actions">
+                    <button className="btn-secondary" onClick={() => setShowConfirmCreateGroup(false)}>
+                      Cancel
+                    </button>
+                    <button className="btn-danger" onClick={() => handleCreateGroup(true)}>
+                      Yes, Create New Group
+                    </button>
+                  </div>
+                </div>
+              </div>
+            )}
           </div>
         )}
+
       </main>
     </div>
   )

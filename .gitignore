@@ -21,3 +21,6 @@ package-lock.json
 gen/
 
 logs/
+
+# Local peer identity (temporary storage)
+peer_identity.json
