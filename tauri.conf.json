@@ -1,7 +1,7 @@
 {
   "productName": "Foggy Cloud",
-  "version": "0.1.1",
-  "identifier": "com.foggy-cloud.app",
+  "version": "0.1.2",
+  "identifier": "com.foggy_cloud.app",
   "build": {
     "beforeBuildCommand": "npm run build",
     "beforeDevCommand": "npm run dev",
