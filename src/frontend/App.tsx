@@ -93,7 +93,7 @@ function App() {
   return (
     <div className="app">
       <header className="app-header">
-        <h1>Foggy Cloud</h1>
+        <h1>Foggy Cloud v0.1.4</h1>
         <nav className="app-nav">
           <button onClick={() => setCurrentScreen('gallery')}>Gallery</button>
           <button onClick={() => setCurrentScreen('onboarding')}>Onboarding</button>

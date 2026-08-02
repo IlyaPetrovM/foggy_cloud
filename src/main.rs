@@ -10,7 +10,7 @@ fn main() {
     eprintln!("Failed to initialize logger: {}", e);
   }
 
-  log::info!("Foggy Cloud [{}:{}] START", file!(), line!());
+  log::info!("[{}:{}] Foggy Cloud v0.1.4 START", file!(), line!());
 
   let app_state = commands::AppState {
     identity: std::sync::Mutex::new(None),
