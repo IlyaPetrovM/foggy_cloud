@@ -1,4 +1,4 @@
-# Foggy Cloud v0.1.1 — Децентрализованные фото-видео альбомы (P2P)
+# Foggy Cloud v0.1.2 — Децентрализованные фото-видео альбомы (P2P)
 
 Десктоп-приложение для создания приватной P2P-сети замкнутой группы (друзья/выпускники), где ноды хранят фото/видео локально и делятся альбомами.
 
@@ -46,19 +46,24 @@ cargo tauri build
 ## Структура проекта
 
 ```
-foggy-cloud/
+foggy_cloud/
 ├── src/
-│   ├── main.rs              # Tauri app entry point
-│   ├── commands.rs          # Tauri commands
+│   ├── main.rs              # Tauri app entry point + logger init
+│   ├── commands.rs          # Tauri commands (create_group, join_group, generate_qr)
+│   ├── identity.rs          # Ed25519 key management, PeerID
+│   ├── group.rs             # Group creation/joining, QR payload, QR generation
+│   ├── logger.rs            # File logging (./logs/foggy_cloud.log)
 │   └── frontend/
 │       ├── main.tsx         # React entry point
-│       ├── App.tsx          # Main React component
-│       └── App.css          # Styling
+│       ├── App.tsx          # Main React with Debug console
+│       └── App.css          # Styling + Debug panel
+├── logs/                    # Application logs (auto-created)
 ├── Cargo.toml              # Rust dependencies
 ├── package.json            # Node dependencies
 ├── tauri.conf.json         # Tauri config
 ├── tsconfig.json           # TypeScript config
 ├── vite.config.ts          # Vite config
+├── TESTING_STAGE2.md       # Testing guide
 └── index.html              # HTML template
 ```
 
@@ -68,8 +73,24 @@ foggy-cloud/
 - Tray integration (toggle show/hide + quit)
 - Empty gallery UI with onboarding stubs
 
-## Next: Stage 2
-- `identity` module — Ed25519 ключи, PeerID
-- `group` module — создание/вступление в группу
-- QR генерация и парсинг
-- Локальное управление группой
+## Stage 2 — Identity & Group ✅
+- `identity` module — Ed25519 ключи, PeerID, подписи
+- `group` module — создание/вступление в группу, invite tokens
+- QR генерация (PNG) и парсинг
+- Tauri commands: `create_group`, `join_group`, `generate_qr`, `get_group_info`
+- Frontend Debug console для тестирования
+- File logging с временем в `./logs/foggy_cloud.log`
+
+### Командная строка для тестирования Stage 2
+```bash
+# Dev режим с автоперезагрузкой
+npm run tauri dev
+
+# Запуск тестов Stage 2
+# см. TESTING_STAGE2.md
+```
+
+## Next: Stage 3
+- Network: mDNS peer discovery
+- libp2p Swarm + gossipsub
+- Multi-node testing (2 локальных ноды)
