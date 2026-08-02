@@ -12,7 +12,7 @@ pub fn init_logger() -> Result<(), Box<dyn std::error::Error>> {
     .append(true)
     .open(&log_file)?;
 
-  eprintln!("[logger.rs:{}] Initializing logger | log_file={:?}", line!(), log_file);
+  eprintln!("[{}:{}] Initializing logger | log_file={:?}", file!(), line!(), log_file);
 
   env_logger::Builder::new()
     .target(env_logger::Target::Pipe(Box::new(file)))
@@ -20,6 +20,6 @@ pub fn init_logger() -> Result<(), Box<dyn std::error::Error>> {
     .filter_level(LevelFilter::Info)
     .try_init()?;
 
-  log::info!("[logger.rs:{}] Logger initialized | level=INFO | file={:?}", line!(), log_file);
+  log::info!("[{}:{}] Logger initialized | level=INFO | file={:?}", file!(), line!(), log_file);
   Ok(())
 }

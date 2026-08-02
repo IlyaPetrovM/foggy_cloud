@@ -62,6 +62,58 @@
 - На файле: Смотреть | Сохранить копию | индикатор «локально / N копий / недоступно».
 - Настройки: лимиты, статус сети, список relay, участники, трей (фон/пауза/выход).
 
+## Структура проекта
+
+### Файловая организация для Claude
+```
+foggy_cloud/
+├─ CLAUDE.md                  ← Ты здесь (инструкции проекта)
+├─ Cargo.toml                 ← Rust deps (ed25519-dalek, tokio, tauri, serde, qrcode)
+├─ build.rs                   ← Tauri build script
+├─ package.json               ← npm deps (react, typescript, vite, @tauri-apps/api)
+├─ vite.config.ts             ← Vite + Tauri config
+│
+├─ src/                       ← BACKEND (Rust)
+│  ├─ main.rs                 ← Entry point, Tauri setup, command handlers registration
+│  ├─ commands.rs             ← Tauri RPC handlers (create_group, join_group, get_albums)
+│  │                           └─ Структура: CommandResponse<T>, GroupInfo, Request/Response types
+│  ├─ identity.rs             ← Identity module (Ed25519 keys, PeerID via libp2p)
+│  │                           └─ pub struct Identity { peer_id, display_name, signing_key }
+│  ├─ group.rs                ← Group module (QR payload, invite tokens, group creation)
+│  │                           └─ pub struct Group { id, created_at, group_pubkey... }
+│  ├─ logger.rs               ← Log initialization (env_logger)
+│  │
+│  └─ frontend/               ← FRONTEND (React + TypeScript)
+│     ├─ main.tsx             ← React DOM entry (ReactDOM.createRoot)
+│     ├─ App.tsx              ← Main component: state (groupInfo, currentScreen, joinGroupId...)
+│     │                        └─ Два экрана: 'onboarding' (create/join group), 'gallery' (albums)
+│     └─ App.css              ← Стили (button, modal, form, grid)
+│
+├─ src-tauri/                 ← Tauri generated config
+│  └─ tauri.conf.json         ← Window size, permissions, bundle settings
+│
+├─ logs/
+│  └─ foggy_cloud.log         ← Runtime logs (readonly для отладки)
+│
+├─ .gitignore                 ← peer_identity.json (temp storage), logs/
+└─ peer_identity.json         ← Temp: {peer_id, group_id} (будет SQLite на этапе 4)
+```
+
+### Быстрая навигация
+| Что изменить | Файл |
+|---|---|
+| Добавить новый Tauri command | src/commands.rs |
+| Добавить логику identity/группы | src/identity.rs или src/group.rs |
+| Изменить UI экран | src/frontend/App.tsx |
+| Изменить стили | src/frontend/App.css |
+| Добавить новый npm пакет | package.json + npm install в src/frontend |
+| Добавить Rust дependency | Cargo.toml + cargo build |
+
+### Ключевые структуры данных
+- **GroupInfo** (commands.rs): { group_id, group_name, peer_id, display_name, pubkey, created_at }
+- **Identity** (identity.rs): { peer_id, display_name, signing_key }
+- **Group** (group.rs): { id, display_name, group_pubkey, inviter_pubkey, created_at, group_signing_key }
+
 ## Порядок реализации (делай поэтапно, после каждого этапа — сборка и краткий отчёт)
 Этап 1: Скелет Tauri v2 + React, трей, пустая галерея, Tauri commands-заглушки.
 Этап 2: identity + group + генерация/скан QR + создание/вступление в группу локально.
@@ -91,3 +143,7 @@ ZeroTier-fallback — оставить TODO-заглушками (не реал�
 для cargo используем MinGW-w64
 
 python3 не работает. используй команду py
+
+## Хранение данных
+**Временно на этапе 2-3**: peer_id и group_id хранятся в локальном файле (`peer_identity.json` в app data directory).
+Позже нужно переделать на надёжное хранилище (SQLite или encrypted keystore).
