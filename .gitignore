@@ -19,3 +19,5 @@ package-lock.json
 
 # Tauri generated
 gen/
+
+logs/

@@ -34,26 +34,14 @@ fn main() {
     ])
     .build(tauri::generate_context!())
     .expect("error while building tauri application")
-    .run(|app, event| {
+    .run(|_app, event| {
       match event {
-        tauri::RunEvent::WindowEvent { label, event, .. } => {
-          match event {
-            tauri::window::WindowEvent::Shown => {
-              log::info!("[WindowEvent:{}] Window '{}' SHOWN [{}:{}]",
-                line!(), label, file!(), line!());
-            }
-            tauri::window::WindowEvent::Focused(true) => {
-              log::debug!("[WindowEvent:{}] Window '{}' FOCUSED", line!(), label);
-            }
-            tauri::window::WindowEvent::CloseRequested { .. } => {
-              log::info!("[WindowEvent:{}] Window '{}' CLOSE REQUESTED [{}:{}]",
-                line!(), label, file!(), line!());
-            }
-            _ => {}
-          }
+        tauri::RunEvent::Ready => {
+          log::info!("[main:{}] Ready event | window available [{}:{}]",
+            line!(), file!(), line!());
         }
         tauri::RunEvent::ExitRequested { .. } => {
-          log::info!("[RunEvent:{}] Application EXIT REQUESTED [{}:{}]",
+          log::info!("[main:{}] Exit requested [{}:{}]",
             line!(), file!(), line!());
         }
         _ => {}

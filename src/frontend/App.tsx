@@ -29,9 +29,9 @@ function App() {
   const [loading, setLoading] = useState(false)
   const [logs, setLogs] = useState<string[]>([])
 
-  const log = (msg: string) => {
+  const log = (msg: string, context?: string) => {
     const timestamp = new Date().toLocaleTimeString()
-    const logMsg = `[${timestamp}] ${msg}`
+    const logMsg = `[${timestamp}] ${context ? `[${context}]` : ''} ${msg}`
     console.log(logMsg)
     setLogs((prev) => [...prev, logMsg])
   }
@@ -39,7 +39,7 @@ function App() {
   const handleCreateGroup = async () => {
     try {
       setLoading(true)
-      log('Creating group...')
+      log('▶ Creating new group...', 'create_group')
 
       const result = await invoke<GroupInfo>('create_group', {
         req: {
@@ -48,11 +48,11 @@ function App() {
         },
       })
 
-      log(`✓ Group created: ${result.group_name} (peer: ${result.peer_id})`)
+      log(`✓ COMPLETE | group='${result.group_name}' | peer_id='${result.peer_id.substring(0, 8)}...' | pubkey_len=${result.pubkey.length}`, 'create_group')
       setGroupInfo(result)
       setCurrentScreen('gallery')
     } catch (err) {
-      log(`✗ Error creating group: ${err}`)
+      log(`✗ FAILED | error: ${err}`, 'create_group')
     } finally {
       setLoading(false)
     }
@@ -61,7 +61,7 @@ function App() {
   const handleJoinGroup = async () => {
     try {
       setLoading(true)
-      log('Joining group...')
+      log('▶ Joining group via QR...', 'join_group')
 
       const qrJson = JSON.stringify({
         v: 1,
@@ -79,11 +79,11 @@ function App() {
         },
       })
 
-      log(`✓ Joined group: ${result.group_name} (peer: ${result.peer_id})`)
+      log(`✓ COMPLETE | group_id='${result.group_id.substring(0, 8)}...' | peer='${result.peer_id.substring(0, 8)}...'`, 'join_group')
       setGroupInfo(result)
       setCurrentScreen('gallery')
     } catch (err) {
-      log(`✗ Error joining group: ${err}`)
+      log(`✗ FAILED | error: ${err}`, 'join_group')
     } finally {
       setLoading(false)
     }
@@ -92,14 +92,14 @@ function App() {
   const handleGenerateQr = async () => {
     try {
       setLoading(true)
-      log('Generating QR code...')
+      log('▶ Generating QR code...', 'generate_qr')
 
       const result = await invoke<QrCodeResponse>('generate_qr')
 
-      log(`✓ QR code generated (${result.image_png_base64.length} bytes)`)
+      log(`✓ COMPLETE | size=${result.image_png_base64.length}B | base64_len=${result.image_png_base64.length}`, 'generate_qr')
       setQrCode(`data:image/png;base64,${result.image_png_base64}`)
     } catch (err) {
-      log(`✗ Error generating QR: ${err}`)
+      log(`✗ FAILED | error: ${err}`, 'generate_qr')
     } finally {
       setLoading(false)
     }
@@ -108,14 +108,14 @@ function App() {
   const handleGetGroupInfo = async () => {
     try {
       setLoading(true)
-      log('Fetching group info...')
+      log('▶ Fetching group info...', 'get_group_info')
 
       const result = await invoke<GroupInfo>('get_group_info')
 
-      log(`✓ Group info: ${result.group_name} (created: ${new Date(result.created_at * 1000).toLocaleString()})`)
+      log(`✓ COMPLETE | group_id='${result.group_id.substring(0, 8)}...' | created=${new Date(result.created_at * 1000).toLocaleString()}`, 'get_group_info')
       setGroupInfo(result)
     } catch (err) {
-      log(`✗ Error getting group info: ${err}`)
+      log(`✗ FAILED | error: ${err}`, 'get_group_info')
     } finally {
       setLoading(false)
     }
@@ -123,7 +123,8 @@ function App() {
 
   const clearLogs = () => {
     setLogs([])
-    log('Logs cleared')
+    const timestamp = new Date().toLocaleTimeString()
+    setLogs([`[${timestamp}] [DEBUG] Logs cleared`])
   }
 
   return (

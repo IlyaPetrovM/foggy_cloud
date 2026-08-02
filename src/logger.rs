@@ -12,12 +12,14 @@ pub fn init_logger() -> Result<(), Box<dyn std::error::Error>> {
     .append(true)
     .open(&log_file)?;
 
+  eprintln!("[logger.rs:{}] Initializing logger | log_file={:?}", line!(), log_file);
+
   env_logger::Builder::new()
     .target(env_logger::Target::Pipe(Box::new(file)))
     .format_timestamp_secs()
     .filter_level(LevelFilter::Info)
     .try_init()?;
 
-  log::info!("=== Foggy Cloud Started ===");
+  log::info!("[logger.rs:{}] Logger initialized | level=INFO | file={:?}", line!(), log_file);
   Ok(())
 }
