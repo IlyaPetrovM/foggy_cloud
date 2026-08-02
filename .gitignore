@@ -16,3 +16,6 @@ package-lock.json
 *.swo
 *~
 .DS_Store
+
+# Tauri generated
+gen/
